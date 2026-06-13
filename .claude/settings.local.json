@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(BRAINTREE_JS_ENV=development npx jest --config=jest.config.json test/three-d-secure/unit/external/three-d-secure.js)",
+      "Bash(BRAINTREE_JS_ENV=development ./node_modules/.bin/jest --config=jest.config.json test/three-d-secure/unit/external/three-d-secure.js)",
+      "Read(//e/claudeCoding/repos/jsbug1/node_modules/jest/bin/**)",
+      "Read(//e/claudeCoding/repos/jsbug1/node_modules/**)",
+      "Bash(node:*)"
+    ]
+  }
+}

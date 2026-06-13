@@ -5,6 +5,8 @@ var methods = require("../../lib/methods");
 var convertMethodsToError = require("../../lib/convert-methods-to-error");
 var EventEmitter = require("@braintree/event-emitter");
 var FRAMEWORKS = require("./frameworks");
+var BraintreeError = require("../../lib/braintree-error");
+var errors = require("../shared/errors");
 
 /**
  * @deprecated
@@ -387,6 +389,17 @@ var FRAMEWORKS = require("./frameworks");
 function ThreeDSecure(options) {
   var self = this;
   var Framework = FRAMEWORKS[options.framework];
+
+  if (!Framework) {
+    throw new BraintreeError({
+      type: errors.THREEDS_FRAMEWORK_NOT_FOUND.type,
+      code: errors.THREEDS_FRAMEWORK_NOT_FOUND.code,
+      message:
+        "Framework `" +
+        options.framework +
+        "` is not a recognized 3D Secure framework.",
+    });
+  }
 
   EventEmitter.call(this);
 

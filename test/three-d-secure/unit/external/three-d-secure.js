@@ -72,6 +72,42 @@ describe("ThreeDSecure", () => {
       expect(dddS._framework).toBeInstanceOf(InlineIframeFramework);
     });
 
+    it("throws a BraintreeError when an unrecognized framework is passed in", () => {
+      const options = {
+        client: testContext.client,
+        framework: "not-a-real-framework",
+      };
+      let error;
+
+      try {
+        error = new ThreeDSecure(options);
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error).toBeInstanceOf(BraintreeError);
+      expect(error.type).toBe(BraintreeError.types.MERCHANT);
+      expect(error.code).toBe("THREEDS_FRAMEWORK_NOT_FOUND");
+      expect(error.message).toContain("not-a-real-framework");
+    });
+
+    it("throws a BraintreeError when no framework is passed in", () => {
+      const options = {
+        client: testContext.client,
+      };
+      let error;
+
+      try {
+        error = new ThreeDSecure(options);
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error).toBeInstanceOf(BraintreeError);
+      expect(error.type).toBe(BraintreeError.types.MERCHANT);
+      expect(error.code).toBe("THREEDS_FRAMEWORK_NOT_FOUND");
+    });
+
     it("sets up event listeners for the framework", (done) => {
       const options = {
         client: testContext.client,
