@@ -839,7 +839,7 @@ describe("internal", () => {
         ).toBeInstanceOf(Function);
       });
 
-      it("replies with client's error if tokenization fails due to authorization", (done) => {
+      it("replies with a formatted BraintreeError if tokenization fails due to authorization", (done) => {
         testContext.fakeError.details.httpStatus = 403;
         testContext.badClient.request.mockRejectedValue(testContext.fakeError);
 
@@ -848,7 +848,13 @@ describe("internal", () => {
           (response) => {
             const err = response[0];
 
-            expect(err).toBe(testContext.fakeError);
+            expect(err).toBeInstanceOf(BraintreeError);
+            expect(err.type).toBe("CUSTOMER");
+            expect(err.code).toBe("HOSTED_FIELDS_FAILED_TOKENIZATION");
+            expect(err.message).toBe(
+              "The supplied card data failed tokenization."
+            );
+            expect(err.details.originalError).toBe(testContext.fakeError);
 
             done();
           }
@@ -1020,7 +1026,7 @@ describe("internal", () => {
         );
       });
 
-      it("replies with client's error if tokenization fails due to authorization", (done) => {
+      it("replies with a formatted BraintreeError if tokenization fails due to authorization", (done) => {
         testContext.fakeError.details.httpStatus = 403;
         testContext.badClient.request.mockRejectedValue(testContext.fakeError);
 
@@ -1029,7 +1035,13 @@ describe("internal", () => {
           (response) => {
             const err = response[0];
 
-            expect(err).toBe(testContext.fakeError);
+            expect(err).toBeInstanceOf(BraintreeError);
+            expect(err.type).toBe("CUSTOMER");
+            expect(err.code).toBe("HOSTED_FIELDS_FAILED_TOKENIZATION");
+            expect(err.message).toBe(
+              "The supplied card data failed tokenization."
+            );
+            expect(err.details.originalError).toBe(testContext.fakeError);
 
             done();
           }

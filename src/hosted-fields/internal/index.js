@@ -384,7 +384,10 @@ function formatTokenizationError(err) {
   var status = err.details && err.details.httpStatus;
 
   if (status === 403) {
-    formattedError = err;
+    formattedError = new BraintreeError(
+      errors.HOSTED_FIELDS_FAILED_TOKENIZATION
+    );
+    formattedError.details = { originalError: err };
   } else if (status < 500) {
     try {
       rootError = BraintreeError.findRootError(err);
