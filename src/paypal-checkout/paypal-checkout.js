@@ -280,6 +280,7 @@ function PayPalCheckout(options) {
   // it opt in and not publicly documenting it yet. Once it's
   // GA, we can remove the requirement to opt in to it
   this._autoSetDataUserIdToken = Boolean(options.autoSetDataUserIdToken);
+  this._paymentIntents = {};
 }
 
 PayPalCheckout.prototype._initialize = function (options) {
@@ -702,6 +703,7 @@ PayPalCheckout.prototype.createPayment = function (options) {
     }
 
     self._contextId = flowToken;
+    self._paymentIntents[flowToken] = options.intent;
 
     return flowToken;
   });
@@ -716,7 +718,6 @@ PayPalCheckout.prototype._createPaymentResource = function (options, config) {
   var endpoint = "paypal_hermes/" + constants.FLOW_ENDPOINTS[options.flow];
 
   this._flow = options.flow;
-  delete this.intentFromCreatePayment;
 
   config = config || {};
 
@@ -733,8 +734,6 @@ PayPalCheckout.prototype._createPaymentResource = function (options, config) {
           data: self._formatPaymentResourceData(options, config),
         })
         .then(function (data) {
-          self.intentFromCreatePayment = options.intent;
-
           return data;
         });
     })
@@ -1034,6 +1033,7 @@ PayPalCheckout.prototype.startVaultInitiatedCheckout = function (options) {
         .then(function (response) {
           var redirectUrl = response.paymentResource.redirectUrl;
 
+          self._paymentIntents[self._contextId] = options.intent;
           self._frameService.redirect(redirectUrl);
 
           return frameCommunicationPromise;
@@ -1290,8 +1290,16 @@ PayPalCheckout.prototype.tokenizePayment = function (tokenizeOptions) {
   var payload;
   var options = {
     flow: this._flow,
-    intent: tokenizeOptions.intent || this.intentFromCreatePayment,
+    intent:
+      tokenizeOptions.intent ||
+      (this._paymentIntents && this._paymentIntents[this._contextId]),
   };
+
+  // Clean up the stored intent for this payment to prevent memory leaks
+  if (this._paymentIntents) {
+    delete this._paymentIntents[this._contextId];
+  }
+
   var params = {
     // The paymentToken provided by the PayPal JS SDK is the EC Token
     ecToken: tokenizeOptions.paymentToken,

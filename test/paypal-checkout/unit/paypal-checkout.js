@@ -286,9 +286,11 @@ describe("PayPalCheckout", () => {
           intent: "saved intent",
         })
         .then(() => {
-          expect(testContext.paypalCheckout.intentFromCreatePayment).toBe(
-            "saved intent"
-          );
+          expect(
+            testContext.paypalCheckout._paymentIntents[
+              testContext.paypalCheckout._contextId
+            ]
+          ).toBe("saved intent");
         });
     });
 
@@ -309,17 +311,60 @@ describe("PayPalCheckout", () => {
           intent: "saved intent",
         })
         .then(() => {
-          expect(testContext.paypalCheckout.intentFromCreatePayment).toBe(
-            "saved intent"
-          );
+          expect(
+            testContext.paypalCheckout._paymentIntents[
+              testContext.paypalCheckout._contextId
+            ]
+          ).toBe("saved intent");
 
           return testContext.paypalCheckout.createPayment({ flow: "vault" });
         })
         .then(() => {
           expect(
-            testContext.paypalCheckout.intentFromCreatePayment
+            testContext.paypalCheckout._paymentIntents[
+              testContext.paypalCheckout._contextId
+            ]
           ).toBeFalsy();
         });
+    });
+
+    it("stores intent per payment request to avoid race conditions", () => {
+      let callCount = 0;
+
+      testContext.client.request.mockImplementation(() => {
+        callCount++;
+
+        return Promise.resolve({
+          agreementSetup: {
+            tokenId: "token-" + callCount,
+          },
+          paymentResource: {
+            paymentToken: "stub",
+            redirectUrl:
+              "https://example.com?token=token-" + callCount,
+          },
+        });
+      });
+
+      // Call createPayment twice concurrently with different intents
+      const promise1 = testContext.paypalCheckout.createPayment({
+        flow: "vault",
+        intent: "intent-A",
+      });
+      const promise2 = testContext.paypalCheckout.createPayment({
+        flow: "vault",
+        intent: "intent-B",
+      });
+
+      return Promise.all([promise1, promise2]).then(() => {
+        // Each intent is stored under its own flow token key
+        expect(testContext.paypalCheckout._paymentIntents["token-1"]).toBe(
+          "intent-A"
+        );
+        expect(testContext.paypalCheckout._paymentIntents["token-2"]).toBe(
+          "intent-B"
+        );
+      });
     });
 
     describe("Hermes payment resource", () => {
@@ -2546,7 +2591,9 @@ describe("PayPalCheckout", () => {
         paypalAccounts: [{ nonce: "nonce", type: "PayPal" }],
       });
 
-      testContext.paypalCheckout.intentFromCreatePayment = "saved intent";
+      testContext.paypalCheckout._contextId = "test-context-id";
+      testContext.paypalCheckout._paymentIntents["test-context-id"] =
+        "saved intent";
 
       return testContext.paypalCheckout.tokenizePayment({}).then(() => {
         expect(testContext.client.request.mock.calls[0][0]).toMatchObject({
