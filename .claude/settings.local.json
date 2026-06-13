@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(BRAINTREE_JS_ENV=development npx jest --config=jest.config.json test/paypal-checkout/unit/paypal-checkout.js -t \"createPayment calls overlap\")",
+      "Bash(npm test:*)",
+      "Bash(BRAINTREE_JS_ENV=development npx jest --config=jest.config.json paypal-checkout -t \"createPayment calls overlap\")",
+      "Bash(ls node_modules/.bin/jest*)",
+      "Bash(PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 HUSKY=0 npm install)",
+      "Bash(BRAINTREE_JS_ENV=development npx jest --config=jest.config.json --coverage=false paypal-checkout -t \"createPayment calls overlap\")",
+      "Bash(BRAINTREE_JS_ENV=development npx jest --config=jest.config.json --coverage=false paypal-checkout)",
+      "Bash(npx prettier:*)",
+      "Bash(npx eslint:*)"
+    ]
+  }
+}

@@ -322,6 +322,46 @@ describe("PayPalCheckout", () => {
         });
     });
 
+    it("uses the intent from the matching createPayment call when createPayment calls overlap", () => {
+      testContext.client.request
+        .mockResolvedValueOnce({
+          paymentResource: {
+            redirectUrl: "https://example.com?token=EC-FIRST",
+          },
+        })
+        .mockResolvedValueOnce({
+          paymentResource: {
+            redirectUrl: "https://example.com?token=EC-SECOND",
+          },
+        })
+        .mockResolvedValueOnce({
+          paypalAccounts: [{ nonce: "nonce", type: "PayPal" }],
+        });
+
+      return Promise.all([
+        testContext.paypalCheckout.createPayment({
+          flow: "checkout",
+          intent: "authorize",
+        }),
+        testContext.paypalCheckout.createPayment({
+          flow: "checkout",
+          intent: "capture",
+        }),
+      ])
+        .then(() =>
+          testContext.paypalCheckout.tokenizePayment({ orderID: "EC-FIRST" })
+        )
+        .then(() => {
+          expect(testContext.client.request.mock.calls[2][0]).toMatchObject({
+            data: {
+              paypalAccount: {
+                intent: "authorize",
+              },
+            },
+          });
+        });
+    });
+
     describe("Hermes payment resource", () => {
       beforeEach(() => {
         testContext.options = {

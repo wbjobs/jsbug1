@@ -274,6 +274,12 @@ ExtendedPromise.suppressUnhandledPromiseMessage = true;
  */
 function PayPalCheckout(options) {
   this._merchantAccountId = options.merchantAccountId;
+  // Maps each createPayment flow token (context id) to the intent used for
+  // that specific payment request. Keying the intent by flow token instead
+  // of storing it on a single instance slot prevents a race where two
+  // overlapping createPayment calls clobber each other's intent before the
+  // matching tokenizePayment call reads it.
+  this._intentByContextId = {};
   // eslint-disable-next-line no-warning-comments
   // TODO remove this requirement for it to be opt in.
   // This feature is not yet GA, so we're intentionally making
@@ -702,6 +708,7 @@ PayPalCheckout.prototype.createPayment = function (options) {
     }
 
     self._contextId = flowToken;
+    self._intentByContextId[flowToken] = options.intent;
 
     return flowToken;
   });
@@ -1288,9 +1295,22 @@ PayPalCheckout.prototype.tokenizePayment = function (tokenizeOptions) {
   var self = this;
   var shouldVault = true;
   var payload;
+  // The flow token returned by createPayment round-trips through the PayPal
+  // JS SDK and comes back here as one of these identifiers depending on the
+  // flow. Use it to look up the intent bound to this specific payment so
+  // overlapping createPayment calls do not read each other's intent. Fall
+  // back to the instance value for flows that do not go through createPayment
+  // (e.g. startVaultInitiatedCheckout).
+  var contextId =
+    tokenizeOptions.orderID ||
+    tokenizeOptions.billingToken ||
+    tokenizeOptions.paymentToken;
   var options = {
     flow: this._flow,
-    intent: tokenizeOptions.intent || this.intentFromCreatePayment,
+    intent:
+      tokenizeOptions.intent ||
+      this._intentByContextId[contextId] ||
+      this.intentFromCreatePayment,
   };
   var params = {
     // The paymentToken provided by the PayPal JS SDK is the EC Token
