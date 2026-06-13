@@ -97,7 +97,13 @@ module.exports = function (data) {
 
   if ("expirationYear" in data) {
     if (data.expirationYear.length === 2) {
-      result.expiration_year = "20" + data.expirationYear; // eslint-disable-line camelcase
+      var currentYear = new Date().getFullYear();
+      var currentCentury = Math.floor(currentYear / 100) * 100;
+      var pivot = currentYear % 100;
+      var yearNum = parseInt(data.expirationYear, 10);
+      var century = yearNum < pivot ? currentCentury + 100 : currentCentury;
+
+      result.expiration_year = String(century + yearNum); // eslint-disable-line camelcase
     } else {
       result.expiration_year = data.expirationYear; // eslint-disable-line camelcase
     }

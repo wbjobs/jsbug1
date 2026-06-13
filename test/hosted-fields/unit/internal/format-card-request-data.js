@@ -35,10 +35,59 @@ describe("formatCardRequestData", () => {
     expect(result).toEqual({ expiration_month: "04" });
   });
 
-  it("formats 2-digit expiration years as 4-digit", () => {
-    const result = formatCardRequestData({ expirationYear: "21" });
+  it("formats 2-digit expiration years in current century for future years", () => {
+    var currentYear = new Date().getFullYear();
+    var pivot = currentYear % 100;
+    // Use a year guaranteed to be in current century (>= pivot)
+    var futureTwoDigit = String((pivot + 5) % 100).padStart(2, "0");
+    var expectedYear =
+      Math.floor(currentYear / 100) * 100 + parseInt(futureTwoDigit, 10);
+    var result = formatCardRequestData({ expirationYear: futureTwoDigit });
 
-    expect(result).toEqual({ expiration_year: "2021" });
+    expect(result).toEqual({ expiration_year: String(expectedYear) });
+  });
+
+  it("formats 2-digit expiration years less than current pivot as next century", () => {
+    var currentYear = new Date().getFullYear();
+    var pivot = currentYear % 100;
+
+    // Only test when pivot > 0 so we have a year less than pivot
+    if (pivot > 0) {
+      var pastTwoDigit = String(pivot - 1).padStart(2, "0");
+      var expectedYear =
+        Math.floor(currentYear / 100) * 100 + 100 + parseInt(pastTwoDigit, 10);
+      var result = formatCardRequestData({ expirationYear: pastTwoDigit });
+
+      expect(result).toEqual({ expiration_year: String(expectedYear) });
+    }
+  });
+
+  it("formats 00 as next century when current pivot is greater than 0", () => {
+    var currentYear = new Date().getFullYear();
+    var pivot = currentYear % 100;
+
+    if (pivot > 0) {
+      var expectedYear = Math.floor(currentYear / 100) * 100 + 100;
+      var result = formatCardRequestData({ expirationYear: "00" });
+
+      expect(result).toEqual({ expiration_year: String(expectedYear) });
+    }
+  });
+
+  it("formats current year two-digit to current century", () => {
+    var currentYear = new Date().getFullYear();
+    var twoDigit = String(currentYear % 100).padStart(2, "0");
+    var result = formatCardRequestData({ expirationYear: twoDigit });
+
+    expect(result).toEqual({ expiration_year: String(currentYear) });
+  });
+
+  it("formats 99 to current century", () => {
+    var currentYear = new Date().getFullYear();
+    var currentCentury = Math.floor(currentYear / 100) * 100;
+    var result = formatCardRequestData({ expirationYear: "99" });
+
+    expect(result).toEqual({ expiration_year: String(currentCentury + 99) });
   });
 
   it("includes 4-digit expiration years", () => {
@@ -158,11 +207,17 @@ describe("formatCardRequestData", () => {
   });
 
   it("includes all data", () => {
+    var currentYear = new Date().getFullYear();
+    var pivot = currentYear % 100;
+    var futureTwoDigit = String((pivot + 5) % 100).padStart(2, "0");
+    var expectedYear =
+      Math.floor(currentYear / 100) * 100 + parseInt(futureTwoDigit, 10);
+
     const inputData = {
       cardholderName: "First Last",
       number: "4111111111111111",
       expirationMonth: "04",
-      expirationYear: "21",
+      expirationYear: futureTwoDigit,
       cvv: "123",
       phone: {
         number: "312 555 1234",
@@ -190,7 +245,7 @@ describe("formatCardRequestData", () => {
       cardholderName: "First Last",
       number: "4111111111111111",
       expiration_month: "04",
-      expiration_year: "2021",
+      expiration_year: String(expectedYear),
       cvv: "123",
       phone: {
         countryPhoneCode: "1",
