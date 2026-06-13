@@ -130,7 +130,8 @@ VaultManager.prototype.deletePaymentMethod = function (paymentMethodNonce) {
         // noop to prevent sending back the raw graphql data
       })
       .catch(function (error) {
-        var originalError = error.details.originalError;
+        var originalError =
+          error && error.details && error.details.originalError;
         var formattedError;
 
         analytics.sendEvent(
@@ -139,7 +140,9 @@ VaultManager.prototype.deletePaymentMethod = function (paymentMethodNonce) {
         );
 
         if (
+          Array.isArray(originalError) &&
           originalError[0] &&
+          originalError[0].extensions &&
           originalError[0].extensions.errorClass === "NOT_FOUND"
         ) {
           formattedError = new BraintreeError({

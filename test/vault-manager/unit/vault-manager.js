@@ -405,6 +405,95 @@ describe("VaultManager", () => {
         });
     });
 
+    it("does not crash when error has no details property", function () {
+      var requestError = new Error("Network failure");
+
+      client.request.mockRejectedValue(requestError);
+
+      return vaultManager
+        .deletePaymentMethod("fake-nonce")
+        .then(rejectIfResolves)
+        .catch(function (err) {
+          expect(err).toBeInstanceOf(BraintreeError);
+          expect(err.type).toBe("UNKNOWN");
+          expect(err.code).toBe(
+            "VAULT_MANAGER_DELETE_PAYMENT_METHOD_UNKNOWN_ERROR"
+          );
+          expect(err.details.originalError).toBeUndefined();
+        });
+    });
+
+    it("does not crash when error.details exists but originalError is undefined", function () {
+      var requestError = new BraintreeError({
+        code: "SOME_ERROR",
+        message: "Something went wrong",
+        type: "NETWORK",
+        details: {},
+      });
+
+      client.request.mockRejectedValue(requestError);
+
+      return vaultManager
+        .deletePaymentMethod("fake-nonce")
+        .then(rejectIfResolves)
+        .catch(function (err) {
+          expect(err).toBeInstanceOf(BraintreeError);
+          expect(err.code).toBe(
+            "VAULT_MANAGER_DELETE_PAYMENT_METHOD_UNKNOWN_ERROR"
+          );
+          expect(err.details.originalError).toBeUndefined();
+        });
+    });
+
+    it("does not crash when originalError is not an array", function () {
+      var requestError = new BraintreeError({
+        code: "SOME_ERROR",
+        message: "Something went wrong",
+        type: "NETWORK",
+        details: {
+          originalError: { message: "unexpected format" },
+        },
+      });
+
+      client.request.mockRejectedValue(requestError);
+
+      return vaultManager
+        .deletePaymentMethod("fake-nonce")
+        .then(rejectIfResolves)
+        .catch(function (err) {
+          expect(err).toBeInstanceOf(BraintreeError);
+          expect(err.code).toBe(
+            "VAULT_MANAGER_DELETE_PAYMENT_METHOD_UNKNOWN_ERROR"
+          );
+          expect(err.details.originalError).toEqual({
+            message: "unexpected format",
+          });
+        });
+    });
+
+    it("does not crash when originalError array element has no extensions", function () {
+      var requestError = new BraintreeError({
+        code: "SOME_ERROR",
+        message: "Something went wrong",
+        type: "NETWORK",
+        details: {
+          originalError: [{ message: "no extensions field" }],
+        },
+      });
+
+      client.request.mockRejectedValue(requestError);
+
+      return vaultManager
+        .deletePaymentMethod("fake-nonce")
+        .then(rejectIfResolves)
+        .catch(function (err) {
+          expect(err).toBeInstanceOf(BraintreeError);
+          expect(err.code).toBe(
+            "VAULT_MANAGER_DELETE_PAYMENT_METHOD_UNKNOWN_ERROR"
+          );
+        });
+    });
+
     it("sends back error if createPromise rejects", () => {
       const fakeError = new Error("error");
 
