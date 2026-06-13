@@ -4,7 +4,9 @@ var wrapPromise = require("@braintree/wrap-promise");
 var methods = require("../../lib/methods");
 var convertMethodsToError = require("../../lib/convert-methods-to-error");
 var EventEmitter = require("@braintree/event-emitter");
+var BraintreeError = require("../../lib/braintree-error");
 var FRAMEWORKS = require("./frameworks");
+var errors = require("../shared/errors");
 
 /**
  * @deprecated
@@ -387,6 +389,10 @@ var FRAMEWORKS = require("./frameworks");
 function ThreeDSecure(options) {
   var self = this;
   var Framework = FRAMEWORKS[options.framework];
+
+  if (!Framework) {
+    throw new BraintreeError(errors.THREEDS_UNRECOGNIZED_FRAMEWORK);
+  }
 
   EventEmitter.call(this);
 

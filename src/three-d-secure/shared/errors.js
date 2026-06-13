@@ -187,4 +187,10 @@ module.exports = {
     message:
       "3D Secure `1` is deprecated and no longer supported. See available versions at https://braintree.github.io/braintree-web/current/module-braintree-web_three-d-secure.html#.create",
   },
+  THREEDS_UNRECOGNIZED_FRAMEWORK: {
+    type: BraintreeError.types.MERCHANT,
+    code: "THREEDS_UNRECOGNIZED_FRAMEWORK",
+    message:
+      "The framework passed to 3D Secure is not recognized. Available frameworks: cardinal-modal, bootstrap3-modal, inline-iframe.",
+  },
 };

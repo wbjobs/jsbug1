@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx jest:*)",
+      "Bash(npm test:*)",
+      "Bash(set BRAINTREE_JS_ENV=development)",
+      "Bash(npm install:*)"
+    ]
+  }
+}
